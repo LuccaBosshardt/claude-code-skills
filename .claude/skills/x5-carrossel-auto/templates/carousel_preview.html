@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__TEMA__ — X5 Auto · Carrossel · __DATA__</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Outfit', -apple-system, system-ui, sans-serif; }
+  [x-cloak] { display: none !important; }
+  .tab-active { background: #1A1918; color: white; }
+  .shadow-soft { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .sans { font-family: 'Outfit', sans-serif; }
+  .serif { font-family: 'Fraunces', serif; }
+  /* Slide 4:5 physical size for export (1080x1350), scaled down via transform for preview */
+  .slide-physical {
+    width: 1080px;
+    height: 1350px;
+    font-family: 'Outfit', sans-serif;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide-preview-wrap {
+    width: 270px;
+    height: 337.5px;
+    overflow: hidden;
+    border-radius: 12px;
+    position: relative;
+  }
+  .slide-preview-wrap .slide-physical {
+    transform: scale(0.25);
+    transform-origin: top left;
+  }
+  .slide-preview-wrap-lg {
+    width: 540px;
+    height: 675px;
+  }
+  .slide-preview-wrap-lg .slide-physical {
+    transform: scale(0.5);
+  }
+  /* Editable text */
+  [contenteditable]:focus { outline: 2px solid #f59e0b; outline-offset: 2px; border-radius: 4px; }
+  [contenteditable] { cursor: text; }
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; z-index: 50; background: #0f172a; color: white; padding: 12px 20px; border-radius: 8px; font-size: 14px; opacity: 0; transform: translateY(20px); transition: all .3s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900" x-data="carousel()" x-init="init()" x-cloak>
+
+<!-- HEADER -->
+<header class="bg-slate-900 text-white py-6 px-6">
+  <div class="max-w-7xl mx-auto">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <div class="flex items-center gap-3 mb-1">
+          <span class="bg-amber-400 text-slate-900 px-2 py-0.5 rounded text-xs font-bold">X5 AUTO</span>
+          <span class="text-slate-400 text-xs" x-text="briefing.data_criacao"></span>
+          <span class="text-slate-400 text-xs" x-text="'· ' + briefing.padrao_vencedor"></span>
+        </div>
+        <h1 class="text-2xl font-bold" x-text="briefing.tema"></h1>
+        <p class="text-slate-300 text-sm mt-1" x-text="briefing.angulo"></p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button @click="downloadAll()" :disabled="downloading" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm disabled:opacity-50">
+          <span x-show="!downloading">📦 Baixar todos (ZIP)</span>
+          <span x-show="downloading" x-text="'Gerando... ' + progress + '/' + briefing.slides.length"></span>
+        </button>
+        <button @click="copyLegenda()" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">📋 Legenda</button>
+        <button @click="copyHashtags()" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 rounded-lg text-sm"># Hashtags</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-soft">
+  <div class="max-w-7xl mx-auto px-6 flex gap-1">
+    <button @click="tab='preview'" :class="tab==='preview'?'tab-active':'text-slate-600 hover:bg-slate-100'" class="px-4 py-3 text-sm font-medium">Preview (grid)</button>
+    <button @click="tab='edit'" :class="tab==='edit'?'tab-active':'text-slate-600 hover:bg-slate-100'" class="px-4 py-3 text-sm font-medium">Editar slide</button>
+    <button @click="tab='style'" :class="tab==='style'?'tab-active':'text-slate-600 hover:bg-slate-100'" class="px-4 py-3 text-sm font-medium">Paleta & fonte</button>
+    <button @click="tab='captions'" :class="tab==='captions'?'tab-active':'text-slate-600 hover:bg-slate-100'" class="px-4 py-3 text-sm font-medium">Legenda & hashtags</button>
+    <button @click="tab='brief'" :class="tab==='brief'?'tab-active':'text-slate-600 hover:bg-slate-100'" class="px-4 py-3 text-sm font-medium">Briefing (JSON)</button>
+  </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-6 py-8">
+
+<!-- ============ PREVIEW GRID ============ -->
+<section x-show="tab==='preview'" x-cloak>
+  <div class="flex items-center justify-between mb-4">
+    <div>
+      <h2 class="text-lg font-bold">10 slides — clique em qualquer um pra editar</h2>
+      <p class="text-xs text-slate-500">Proporção 4:5 (1080×1350) · overlay e paleta editáveis na aba "Editar slide"</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+    <template x-for="(s, idx) in briefing.slides" :key="s.n">
+      <div class="bg-white rounded-xl shadow-soft overflow-hidden border border-slate-200 hover:shadow-md transition cursor-pointer" @click="selectSlide(idx)">
+        <div class="slide-preview-wrap" x-html="renderSlide(s)"></div>
+        <div class="p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-slate-500" x-text="'SLIDE ' + s.n"></span>
+            <span class="text-xs text-slate-400 uppercase tracking-wide" x-text="s.papel"></span>
+          </div>
+          <p class="text-xs text-slate-700 line-clamp-2" x-text="s.texto"></p>
+          <div class="mt-2 flex gap-1">
+            <button @click.stop="downloadSlide(idx)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs px-2 py-1 rounded">⬇ PNG</button>
+            <button @click.stop="selectSlide(idx); tab='edit'" class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs px-2 py-1 rounded">✎ Editar</button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+</section>
+
+<!-- ============ EDIT SLIDE ============ -->
+<section x-show="tab==='edit'" x-cloak class="grid lg:grid-cols-2 gap-6">
+  <!-- Preview grande do slide selecionado -->
+  <div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-bold">Preview · Slide <span x-text="currentIdx+1"></span>/<span x-text="briefing.slides.length"></span></h2>
+      <div class="flex gap-1">
+        <button @click="prevSlide()" class="bg-slate-200 hover:bg-slate-300 px-3 py-1 rounded text-sm">← Anterior</button>
+        <button @click="nextSlide()" class="bg-slate-200 hover:bg-slate-300 px-3 py-1 rounded text-sm">Próximo →</button>
+      </div>
+    </div>
+    <div class="bg-white rounded-xl shadow-soft p-4 border border-slate-200">
+      <div class="slide-preview-wrap slide-preview-wrap-lg mx-auto" x-html="renderSlide(currentSlide())" :key="currentIdx + '-' + renderKey"></div>
+    </div>
+    <div class="mt-3 flex gap-2">
+      <button @click="downloadSlide(currentIdx)" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-lg text-sm">⬇ Baixar este slide (PNG 1080×1350)</button>
+    </div>
+  </div>
+
+  <!-- Controles de edição -->
+  <div class="bg-white rounded-xl shadow-soft p-6 space-y-5 border border-slate-200">
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Papel do slide</label>
+      <div class="mt-1 text-sm text-slate-800 font-medium" x-text="currentSlide().papel"></div>
+    </div>
+
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1">Texto do slide (pt-BR)</label>
+      <textarea x-model="currentSlide().texto" @input="bumpRender()" rows="4" class="w-full border border-slate-300 rounded-lg p-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Texto que aparece na arte..."></textarea>
+      <p class="text-xs text-slate-500 mt-1" :class="currentSlide().texto.split(' ').length > 15 ? 'text-red-600 font-semibold' : ''">
+        <span x-text="currentSlide().texto.split(' ').length"></span>/15 palavras <span x-show="currentSlide().texto.split(' ').length > 15">· reduza pra fluidez</span>
+      </p>
+    </div>
+
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1">Posição do texto</label>
+      <div class="grid grid-cols-3 gap-2">
+        <template x-for="pos in ['top','center','bottom']">
+          <button @click="setTextPos(pos)" :class="(currentSlide().text_pos||'top')===pos ? 'bg-slate-900 text-white' : 'bg-slate-100 hover:bg-slate-200'" class="py-2 rounded text-sm capitalize" x-text="pos"></button>
+        </template>
+      </div>
+    </div>
+
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1">Tom do overlay</label>
+      <div class="flex gap-2 items-center">
+        <button @click="setOverlay('light')" :class="currentSlide().overlay_mode==='light'||!currentSlide().overlay_mode ? 'bg-slate-900 text-white' : 'bg-slate-100'" class="px-3 py-2 rounded text-sm">Claro</button>
+        <button @click="setOverlay('dark')" :class="currentSlide().overlay_mode==='dark' ? 'bg-slate-900 text-white' : 'bg-slate-100'" class="px-3 py-2 rounded text-sm">Escuro</button>
+        <button @click="setOverlay('none')" :class="currentSlide().overlay_mode==='none' ? 'bg-slate-900 text-white' : 'bg-slate-100'" class="px-3 py-2 rounded text-sm">Sem overlay</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1">Opacidade do overlay (<span x-text="Math.round((currentSlide().overlay_opacity ?? defaultOverlay())*100)"></span>%)</label>
+      <input type="range" min="0" max="100" :value="(currentSlide().overlay_opacity ?? defaultOverlay())*100" @input="setOverlayOpacity($event.target.value/100)" class="w-full">
+    </div>
+
+    <details class="text-sm">
+      <summary class="cursor-pointer font-semibold text-slate-700">Prompt de imagem (inglês)</summary>
+      <textarea x-model="currentSlide().prompt_imagem" rows="6" class="mt-2 w-full border border-slate-300 rounded p-2 text-xs font-mono"></textarea>
+      <p class="text-xs text-slate-500 mt-1">Para regerar a imagem, rode: <code class="bg-slate-100 px-1 rounded text-xs">uv run python3 scripts/nano_banana.py --briefing cache/briefings/X.json --out cache/renders/X/ --slides <span x-text="currentIdx+1"></span></code></p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ PALETA & FONTE ============ -->
+<section x-show="tab==='style'" x-cloak class="max-w-2xl">
+  <h2 class="text-lg font-bold mb-4">Paleta e tipografia (aplica a todos os slides)</h2>
+  <div class="bg-white rounded-xl shadow-soft p-6 space-y-5 border border-slate-200">
+    <template x-for="key in ['primary','accent','light_bg','success']">
+      <div class="flex items-center gap-3">
+        <div class="w-14 h-14 rounded-lg border-2 border-slate-200" :style="'background:'+briefing.paleta[key]"></div>
+        <div class="flex-1">
+          <label class="text-xs font-bold text-slate-600 uppercase tracking-wide" x-text="key"></label>
+          <input type="color" :value="briefing.paleta[key]" @input="briefing.paleta[key]=$event.target.value; bumpRender()" class="block mt-1">
+        </div>
+        <code class="text-xs bg-slate-100 px-2 py-1 rounded" x-text="briefing.paleta[key]"></code>
+      </div>
+    </template>
+
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1">Fonte de heading</label>
+      <select x-model="briefing.fonte_heading" @change="bumpRender()" class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+        <option value="Plus Jakarta Sans">Plus Jakarta Sans (padrão X5)</option>
+        <option value="Inter">Inter</option>
+        <option value="Playfair Display">Playfair Display (editorial)</option>
+        <option value="Space Grotesk">Space Grotesk (técnico)</option>
+        <option value="Fraunces">Fraunces (expressivo)</option>
+        <option value="Bricolage Grotesque">Bricolage Grotesque (friendly)</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LEGENDA & HASHTAGS ============ -->
+<section x-show="tab==='captions'" x-cloak class="max-w-2xl">
+  <h2 class="text-lg font-bold mb-4">Legenda e hashtags prontas</h2>
+  <div class="bg-white rounded-xl shadow-soft p-6 space-y-5 border border-slate-200">
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-2">Legenda do post</label>
+      <textarea x-model="briefing.legenda_post" rows="5" class="w-full border border-slate-300 rounded-lg p-3 text-sm"></textarea>
+      <button @click="copy(briefing.legenda_post, 'Legenda copiada')" class="mt-2 bg-slate-900 text-white px-3 py-2 rounded text-sm">📋 Copiar legenda</button>
+    </div>
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-2">Hashtags</label>
+      <div class="flex flex-wrap gap-1 mb-2">
+        <template x-for="(h, i) in briefing.hashtags" :key="h">
+          <span class="bg-slate-100 px-2 py-1 rounded text-xs flex items-center gap-1">
+            <span x-text="h"></span>
+            <button @click="briefing.hashtags.splice(i,1)" class="text-slate-400 hover:text-red-600">×</button>
+          </span>
+        </template>
+      </div>
+      <div class="flex gap-2">
+        <input x-model="newHashtag" @keyup.enter="addHashtag()" placeholder="#nova" class="flex-1 border border-slate-300 rounded px-2 py-1 text-sm">
+        <button @click="addHashtag()" class="bg-slate-200 px-3 py-1 rounded text-sm">+ Adicionar</button>
+      </div>
+      <button @click="copy(briefing.hashtags.join(' '), 'Hashtags copiadas')" class="mt-3 bg-slate-900 text-white px-3 py-2 rounded text-sm">📋 Copiar hashtags</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BRIEFING JSON ============ -->
+<section x-show="tab==='brief'" x-cloak class="max-w-4xl">
+  <h2 class="text-lg font-bold mb-4">Briefing completo (JSON)</h2>
+  <p class="text-sm text-slate-600 mb-3">Edite direto aqui para ajustes finos. Alterações refletem no preview.</p>
+  <textarea x-model="briefingJson" @input="syncBriefingFromJson()" class="w-full h-[600px] border border-slate-300 rounded-lg p-4 font-mono text-xs"></textarea>
+  <p x-show="jsonError" class="mt-2 text-red-600 text-sm" x-text="jsonError"></p>
+</section>
+
+</main>
+
+<div class="toast" :class="toastMsg ? 'show' : ''" x-text="toastMsg"></div>
+
+<footer class="bg-slate-900 text-slate-400 py-6 px-6 mt-12 text-sm">
+  <div class="max-w-7xl mx-auto flex flex-wrap justify-between gap-3">
+    <div>
+      <strong class="text-white">X5 Carrossel Auto</strong> · gerado por skill x5-carrossel-auto v1.0<br>
+      Nano Banana via OpenRouter · CopyOS · Apify trending
+    </div>
+    <div class="text-right">
+      Imagens: <code class="bg-slate-800 px-1 rounded" x-text="briefing.model || 'google/gemini-2.5-flash-image'"></code><br>
+      Custo: <span x-text="'$' + (briefing.total_cost_usd || 0).toFixed(4)"></span>
+    </div>
+  </div>
+</footer>
+
+<!-- Hidden offscreen render area for html2canvas full-resolution export -->
+<div id="export-stage" style="position:fixed;left:-9999px;top:0;"></div>
+
+<script>
+// Inlined images (base64) keyed by slide number
+const SLIDE_IMAGES = __SLIDE_IMAGES_JSON__;
+const BRIEFING_RAW = __BRIEFING_JSON__;
+
+function carousel() {
+  return {
+    tab: 'preview',
+    briefing: structuredClone(BRIEFING_RAW),
+    currentIdx: 0,
+    renderKey: 0,
+    downloading: false,
+    progress: 0,
+    toastMsg: '',
+    newHashtag: '',
+    briefingJson: '',
+    jsonError: '',
+
+    init() {
+      this.briefingJson = JSON.stringify(this.briefing, null, 2);
+      // restore edits from localStorage if present
+      const saved = localStorage.getItem('x5-briefing-' + this.briefing.slug);
+      if (saved) {
+        try {
+          this.briefing = JSON.parse(saved);
+          this.briefingJson = JSON.stringify(this.briefing, null, 2);
+          this.showToast('Edições restauradas do cache local');
+        } catch(e) {}
+      }
+      this.$watch('briefing', () => {
+        this.briefingJson = JSON.stringify(this.briefing, null, 2);
+        localStorage.setItem('x5-briefing-' + this.briefing.slug, this.briefingJson);
+      }, { deep: true });
+    },
+
+    currentSlide() { return this.briefing.slides[this.currentIdx]; },
+    selectSlide(i) { this.currentIdx = i; this.bumpRender(); },
+    prevSlide() { this.currentIdx = (this.currentIdx - 1 + this.briefing.slides.length) % this.briefing.slides.length; },
+    nextSlide() { this.currentIdx = (this.currentIdx + 1) % this.briefing.slides.length; },
+    bumpRender() { this.renderKey++; },
+    defaultOverlay() { return this.currentSlide().overlay_mode === 'dark' ? 0.45 : 0.35; },
+
+    setTextPos(pos) { this.currentSlide().text_pos = pos; this.bumpRender(); },
+    setOverlay(mode) { this.currentSlide().overlay_mode = mode; this.bumpRender(); },
+    setOverlayOpacity(v) { this.currentSlide().overlay_opacity = parseFloat(v); this.bumpRender(); },
+
+    addHashtag() {
+      let h = this.newHashtag.trim();
+      if (!h) return;
+      if (!h.startsWith('#')) h = '#' + h;
+      if (!this.briefing.hashtags.includes(h)) this.briefing.hashtags.push(h);
+      this.newHashtag = '';
+    },
+
+    renderSlide(s) {
+      const imgSrc = SLIDE_IMAGES[s.n] || '';
+      const RED = '#C41E24';
+      const RED_LIGHT = '#E8454C';
+      const DARK_BG = '#1A1918';
+      const LIGHT_BG = '#FAF8F6';
+      const total = this.briefing.slides.length;
+      const progressPct = (s.n / total) * 100;
+
+      // Layout selection (from slide.layout, or auto by papel)
+      const layout = s.layout || (
+        s.papel === 'capa/hook' ? 'capa-hero' :
+        s.papel === 'cta' ? 'cta-gradient' :
+        ['photo-fullbleed','split-60-40','zine-typographic','data-heavy','polaroid-stack'][(s.n - 2) % 5]
+      );
+
+      const label = (s.label || 'X5 AUTOMÓVEIS').toUpperCase();
+      const hl = (color) => this.escape(s.texto).replace(/\*(.+?)\*/g, `<span style="color:${color};">$1</span>`);
+      // Auto-fit font size based on text length (prevents overflow)
+      const fitSize = (base, chars) => {
+        const len = (s.texto || '').length;
+        if (len <= chars) return base;
+        const ratio = Math.max(0.88, chars / len);
+        return Math.floor(base * ratio);
+      };
+      const textCSS = 'word-wrap:break-word;overflow-wrap:break-word;hyphens:auto;';
+
+      // Logo X5: NATURAL cromado, SEM filter brightness. Fica bem em fundo escuro e fundo claro.
+      const logoNat = (typeof X5_LOGO !== 'undefined' && X5_LOGO)
+        ? `<img src="${X5_LOGO}" style="height:64px;width:auto;display:block;" alt="X5 Motors">`
+        : `<span style="font-family:'Fraunces',serif;font-weight:700;font-size:48px;color:#D4D4D4;">X-5 motors</span>`;
+      const logoSmall = (typeof X5_LOGO !== 'undefined' && X5_LOGO)
+        ? `<img src="${X5_LOGO}" style="height:44px;width:auto;display:block;" alt="X5 Motors">`
+        : `<span style="font-family:'Fraunces',serif;font-weight:700;font-size:32px;color:#D4D4D4;">X-5</span>`;
+
+      const progressBar = (darkMode) => {
+        const track = darkMode ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)';
+        const fill = darkMode ? '#FAFAFA' : RED;
+        const txt = darkMode ? 'rgba(255,255,255,0.75)' : 'rgba(26,25,24,0.65)';
+        return `
+          <div style="position:absolute;bottom:44px;left:64px;right:64px;display:flex;align-items:center;gap:20px;z-index:6;">
+            <div style="flex:1;height:4px;background:${track};border-radius:2px;overflow:hidden;">
+              <div style="height:100%;width:${progressPct}%;background:${fill};border-radius:2px;"></div>
+            </div>
+            <span class="sans" style="font-size:20px;font-weight:600;color:${txt};">${s.n}/${total}</span>
+          </div>
+        `;
+      };
+
+      // === LAYOUT: capa-hero — foto fullbleed, gradient escuro embaixo, logo + título ===
+      if (layout === 'capa-hero') {
+        return `
+          <div class="slide-physical" style="background:${DARK_BG};">
+            ${imgSrc ? `<img src="${imgSrc}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;">` : ''}
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,25,24,0.1) 0%,rgba(26,25,24,0.3) 50%,rgba(26,25,24,0.95) 100%);z-index:1;"></div>
+            <div style="position:absolute;top:64px;left:64px;z-index:4;">${logoNat}</div>
+            <div style="position:absolute;top:64px;right:64px;z-index:4;">
+              <span class="sans" style="display:inline-block;background:${RED};color:#fff;padding:10px 20px;border-radius:6px;font-size:20px;font-weight:700;letter-spacing:2.5px;">${label}</span>
+            </div>
+            <div style="position:absolute;left:64px;right:64px;bottom:140px;z-index:5;max-height:580px;overflow:hidden;">
+              <div style="width:70px;height:4px;background:${RED};margin-bottom:24px;"></div>
+              <div class="serif" style="font-weight:600;font-size:${fitSize(72, 60)}px;line-height:1.05;letter-spacing:-1.5px;color:#FAFAFA;${textCSS}">
+                ${hl(RED_LIGHT)}
+              </div>
+            </div>
+            ${progressBar(true)}
+          </div>
+        `;
+      }
+
+      // === LAYOUT: photo-fullbleed (slide-único-por-carro estilo @yaham_auto) ===
+      if (layout === 'photo-fullbleed') {
+        return `
+          <div class="slide-physical" style="background:${DARK_BG};">
+            ${imgSrc ? `<img src="${imgSrc}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;">` : ''}
+            <div style="position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(180deg,transparent 0%,rgba(26,25,24,0.95) 75%);z-index:1;"></div>
+            <div style="position:absolute;top:48px;left:64px;z-index:4;">${logoSmall}</div>
+            <div style="position:absolute;top:58px;right:64px;z-index:4;">
+              <span class="sans" style="font-size:18px;font-weight:700;letter-spacing:3px;color:#fff;background:rgba(196,30,36,0.95);padding:6px 14px;border-radius:4px;">${label}</span>
+            </div>
+            <div style="position:absolute;left:64px;right:64px;bottom:140px;z-index:5;max-height:560px;overflow:hidden;">
+              <div class="serif" style="font-weight:600;font-size:${fitSize(66, 70)}px;line-height:1.1;letter-spacing:-0.8px;color:#FAFAFA;${textCSS}">
+                ${hl(RED_LIGHT)}
+              </div>
+            </div>
+            ${progressBar(true)}
+          </div>
+        `;
+      }
+
+      // === LAYOUT: split-60-40 (50/50 agora para mais respiro no texto) ===
+      if (layout === 'split-60-40') {
+        return `
+          <div class="slide-physical" style="background:${LIGHT_BG};">
+            <div style="position:absolute;inset:0;display:flex;">
+              <div style="width:50%;position:relative;overflow:hidden;">
+                ${imgSrc ? `<img src="${imgSrc}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;background:${DARK_BG};"></div>`}
+              </div>
+              <div style="width:50%;padding:72px 56px 120px 56px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;background:${LIGHT_BG};overflow:hidden;">
+                <div>
+                  <div style="margin-bottom:32px;">${logoSmall}</div>
+                  <span class="sans" style="display:inline-block;background:${RED};color:#fff;padding:8px 14px;border-radius:4px;font-size:16px;font-weight:700;letter-spacing:2px;margin-bottom:28px;">${label}</span>
+                  <div style="width:60px;height:4px;background:${RED};margin-bottom:28px;"></div>
+                  <div class="serif" style="font-weight:600;font-size:${fitSize(60, 50)}px;line-height:1.12;letter-spacing:-0.7px;color:${DARK_BG};${textCSS}">
+                    ${hl(RED)}
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${progressBar(false)}
+          </div>
+        `;
+      }
+
+      // === LAYOUT: zine-typographic ===
+      if (layout === 'zine-typographic') {
+        return `
+          <div class="slide-physical" style="background:${LIGHT_BG};">
+            <div style="position:absolute;inset:0;padding:72px 64px;display:flex;flex-direction:column;box-sizing:border-box;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                ${logoSmall}
+                <span class="sans" style="font-size:16px;font-weight:700;letter-spacing:3px;color:${RED};">${label}</span>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:680px;">
+                <div class="serif" style="font-weight:700;font-size:${fitSize(110, 24)}px;line-height:0.98;letter-spacing:-3px;color:${DARK_BG};${textCSS}">
+                  ${hl(RED)}
+                </div>
+              </div>
+              ${imgSrc ? `<div style="position:absolute;bottom:140px;right:64px;width:260px;height:260px;border-radius:8px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.25);transform:rotate(3deg);">
+                <img src="${imgSrc}" style="width:100%;height:100%;object-fit:cover;">
+              </div>` : ''}
+            </div>
+            ${progressBar(false)}
+          </div>
+        `;
+      }
+
+      // === LAYOUT: polaroid-stack ===
+      if (layout === 'polaroid-stack') {
+        return `
+          <div class="slide-physical" style="background:${DARK_BG};">
+            <div style="position:absolute;top:64px;left:64px;z-index:4;">${logoSmall}</div>
+            <div style="position:absolute;top:72px;right:64px;z-index:4;">
+              <span class="sans" style="font-size:16px;font-weight:700;letter-spacing:3px;color:${RED_LIGHT};">${label}</span>
+            </div>
+            <div style="position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-4deg);width:600px;background:#fff;padding:20px 20px 80px 20px;box-shadow:0 30px 60px rgba(0,0,0,0.5);z-index:2;">
+              ${imgSrc ? `<img src="${imgSrc}" style="width:100%;height:600px;object-fit:cover;">` : `<div style="width:100%;height:600px;background:#ccc;"></div>`}
+            </div>
+            <div style="position:absolute;left:64px;right:64px;bottom:120px;z-index:5;padding:0 40px;max-height:220px;overflow:hidden;">
+              <div class="serif" style="font-weight:600;font-size:${fitSize(48, 70)}px;line-height:1.18;letter-spacing:-0.3px;color:#FAFAFA;text-align:center;max-width:900px;margin:0 auto;${textCSS}">
+                ${hl(RED_LIGHT)}
+              </div>
+            </div>
+            ${progressBar(true)}
+          </div>
+        `;
+      }
+
+      // === LAYOUT: data-heavy ===
+      if (layout === 'data-heavy') {
+        const stat = s.stat || 'R$ 40 MIL';
+        const statLabel = s.stat_label || 'perdidos em batida escondida';
+        return `
+          <div class="slide-physical" style="background:${LIGHT_BG};">
+            <div style="position:absolute;inset:0;display:flex;">
+              <div style="width:55%;padding:72px 64px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;">
+                <div>${logoSmall}</div>
+                <div>
+                  <span class="sans" style="display:block;font-size:16px;font-weight:700;letter-spacing:3px;color:${RED};margin-bottom:20px;">${label}</span>
+                  <div class="serif" style="font-weight:700;font-size:180px;line-height:0.9;letter-spacing:-4px;color:${DARK_BG};">${this.escape(stat)}</div>
+                  <div style="width:80px;height:4px;background:${RED};margin:24px 0;"></div>
+                  <div class="sans" style="font-size:34px;line-height:1.25;color:${DARK_BG};opacity:0.85;max-width:430px;">${this.escape(statLabel)}</div>
+                </div>
+                <div class="serif" style="font-size:34px;line-height:1.3;color:${DARK_BG};max-width:480px;">
+                  ${hl(RED)}
+                </div>
+              </div>
+              <div style="width:45%;position:relative;overflow:hidden;">
+                ${imgSrc ? `<img src="${imgSrc}" style="width:100%;height:100%;object-fit:cover;">` : ''}
+              </div>
+            </div>
+            ${progressBar(false)}
+          </div>
+        `;
+      }
+
+      // === LAYOUT: cta-gradient (fechamento) ===
+      if (layout === 'cta-gradient') {
+        return `
+          <div class="slide-physical" style="background:linear-gradient(160deg,#8A1519 0%, ${RED} 55%, ${RED_LIGHT} 100%);">
+            ${imgSrc ? `<img src="${imgSrc}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.22;mix-blend-mode:multiply;z-index:0;">` : ''}
+            <div style="position:absolute;top:72px;left:64px;z-index:4;">${logoNat}</div>
+            <div style="position:absolute;left:64px;right:64px;top:46%;transform:translateY(-50%);z-index:5;max-height:650px;overflow:hidden;">
+              <span class="sans" style="display:inline-block;background:#fff;color:${RED};padding:8px 18px;border-radius:6px;font-size:18px;font-weight:800;letter-spacing:2.5px;margin-bottom:28px;">${label}</span>
+              <div class="serif" style="font-weight:600;font-size:${fitSize(74, 55)}px;line-height:1.05;letter-spacing:-1.5px;color:#fff;${textCSS}">
+                ${hl('#FFE4E6')}
+              </div>
+            </div>
+            <div style="position:absolute;left:64px;right:64px;bottom:110px;z-index:5;">
+              <div class="sans" style="font-size:26px;font-weight:600;color:#fff;opacity:0.9;">@x5automoveis · 20 anos de mercado premium</div>
+            </div>
+            ${progressBar(true)}
+          </div>
+        `;
+      }
+
+      // === LAYOUT: bullet-list — lista numerada/bullets com imagem pequena ===
+      if (layout === 'bullet-list') {
+        const bullets = Array.isArray(s.bullets) ? s.bullets : [];
+        const numbered = s.bullet_style !== 'dot';
+        const bulletCount = bullets.length || 0;
+        // pick a title font-size that adapts to how many bullets there are
+        const titleSize = bulletCount >= 5 ? 40 : bulletCount === 4 ? 46 : 52;
+        const itemSize = bulletCount >= 5 ? 28 : bulletCount === 4 ? 32 : 36;
+        const bulletsHtml = bullets.map((b, i) => {
+          const txt = typeof b === 'string' ? b : (b.t || '');
+          const desc = typeof b === 'object' ? (b.d || '') : '';
+          const marker = numbered
+            ? `<div style="flex-shrink:0;width:52px;height:52px;border-radius:50%;background:${RED};color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:700;font-size:28px;line-height:1;">${i+1}</div>`
+            : `<div style="flex-shrink:0;width:14px;height:14px;border-radius:50%;background:${RED};margin-top:${Math.round(itemSize*0.42)}px;"></div>`;
+          return `
+            <div style="display:flex;gap:20px;align-items:flex-start;margin-bottom:${bulletCount >= 5 ? 18 : 24}px;">
+              ${marker}
+              <div style="flex:1;min-width:0;">
+                <div class="serif" style="font-weight:600;font-size:${itemSize}px;line-height:1.22;letter-spacing:-0.3px;color:${DARK_BG};${textCSS}">
+                  ${this.escape(txt).replace(/\*(.+?)\*/g, `<span style="color:${RED};">$1</span>`)}
+                </div>
+                ${desc ? `<div class="sans" style="font-size:${Math.round(itemSize*0.72)}px;line-height:1.3;color:${DARK_BG};opacity:0.72;margin-top:4px;">${this.escape(desc)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div class="slide-physical" style="background:${LIGHT_BG};">
+            <div style="position:absolute;inset:0;padding:72px 64px 120px 64px;display:flex;flex-direction:column;box-sizing:border-box;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+                ${logoSmall}
+                <span class="sans" style="font-size:16px;font-weight:700;letter-spacing:3px;color:${RED};">${label}</span>
+              </div>
+              <div class="serif" style="font-weight:600;font-size:${fitSize(titleSize, 60)}px;line-height:1.12;letter-spacing:-0.5px;color:${DARK_BG};margin-bottom:${bulletCount >= 5 ? 28 : 36}px;${textCSS}">
+                ${hl(RED)}
+              </div>
+              <div style="width:50px;height:3px;background:${RED};margin-bottom:${bulletCount >= 5 ? 20 : 28}px;"></div>
+              <div style="flex:1;overflow:hidden;">${bulletsHtml}</div>
+              ${imgSrc ? `<div style="position:absolute;bottom:120px;right:64px;width:180px;height:180px;border-radius:10px;overflow:hidden;box-shadow:0 15px 40px rgba(0,0,0,0.20);">
+                <img src="${imgSrc}" style="width:100%;height:100%;object-fit:cover;">
+              </div>` : ''}
+            </div>
+            ${progressBar(false)}
+          </div>
+        `;
+      }
+
+      // fallback — photo-fullbleed
+      return `<div class="slide-physical" style="background:${DARK_BG};color:#fff;padding:80px;">Layout "${layout}" desconhecido. Slide ${s.n}.</div>`;
+    },
+
+    escape(t) {
+      const d = document.createElement('div');
+      d.textContent = t || '';
+      return d.innerHTML;
+    },
+
+    async downloadSlide(idx) {
+      const s = this.briefing.slides[idx];
+      const blob = await this.renderSlideToBlob(s);
+      saveAs(blob, `x5-${this.briefing.slug}-slide${s.n}.png`);
+      this.showToast(`Slide ${s.n} baixado`);
+    },
+
+    async downloadAll() {
+      this.downloading = true;
+      this.progress = 0;
+      const zip = new JSZip();
+      for (let i = 0; i < this.briefing.slides.length; i++) {
+        const s = this.briefing.slides[i];
+        const blob = await this.renderSlideToBlob(s);
+        zip.file(`slide${String(s.n).padStart(2,'0')}.png`, blob);
+        this.progress++;
+      }
+      // include briefing + legenda + hashtags
+      zip.file('briefing.json', JSON.stringify(this.briefing, null, 2));
+      zip.file('legenda.txt', this.briefing.legenda_post + '\n\n' + this.briefing.hashtags.join(' '));
+      const out = await zip.generateAsync({ type: 'blob' });
+      saveAs(out, `x5-${this.briefing.slug}.zip`);
+      this.downloading = false;
+      this.progress = 0;
+      this.showToast('ZIP baixado com todos os slides + briefing');
+    },
+
+    async renderSlideToBlob(s) {
+      const stage = document.getElementById('export-stage');
+      stage.innerHTML = this.renderSlide(s);
+      // html2canvas captures at scale 1 (already 1080x1350)
+      const target = stage.querySelector('.slide-physical');
+      target.style.transform = '';
+      const canvas = await html2canvas(target, { width: 1080, height: 1350, scale: 1, useCORS: true, backgroundColor: null });
+      return await new Promise(r => canvas.toBlob(r, 'image/png'));
+    },
+
+    copy(text, msg) {
+      navigator.clipboard.writeText(text);
+      this.showToast(msg || 'Copiado');
+    },
+    copyLegenda() { this.copy(this.briefing.legenda_post + '\n\n' + this.briefing.hashtags.join(' '), 'Legenda + hashtags copiadas'); },
+    copyHashtags() { this.copy(this.briefing.hashtags.join(' '), 'Hashtags copiadas'); },
+
+    syncBriefingFromJson() {
+      try {
+        this.briefing = JSON.parse(this.briefingJson);
+        this.jsonError = '';
+      } catch (e) {
+        this.jsonError = 'JSON inválido: ' + e.message;
+      }
+    },
+
+    showToast(msg) {
+      this.toastMsg = msg;
+      setTimeout(() => this.toastMsg = '', 2500);
+    },
+  };
+}
+</script>
+</body>
+</html>

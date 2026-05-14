@@ -1,0 +1,65 @@
+{% extends "_base.html.tmpl" %}
+
+{% block title %}{{ meta.nome }} — IP OS{% endblock %}
+
+{% block content %}
+<section class="space-y-10">
+
+  <div>
+    <h2 class="text-2xl font-bold mb-4">Visão geral</h2>
+    <ul class="space-y-3 text-base">
+      <li class="flex items-baseline gap-3">
+        <span class="badge accent font-medium w-20">PGG</span>
+        {% if pgg %}
+        <span>fechado · meta: <strong>{{ pgg.meta_ousada.numero }}</strong> {{ pgg.meta_ousada.metrica }} · <a href="pgg.html" class="underline">abrir</a></span>
+        {% else %}
+        <span class="italic" style="color: var(--ink-soft);">ainda não fechado</span>
+        {% endif %}
+      </li>
+      <li class="flex items-baseline gap-3">
+        <span class="badge accent font-medium w-20">PMV</span>
+        {% if pmv %}
+        <span>aberto · <a href="pmv.html" class="underline">abrir</a></span>
+        {% else %}
+        <span class="italic" style="color: var(--ink-soft);">ainda não aberto</span>
+        {% endif %}
+      </li>
+      <li class="flex items-baseline gap-3">
+        <span class="badge accent font-medium w-20">Pré-mortem</span>
+        {% if pre_mortem %}
+        <span>rodado · <a href="pre-mortem.html" class="underline">abrir</a></span>
+        {% else %}
+        <span class="italic" style="color: var(--ink-soft);">não rodado</span>
+        {% endif %}
+      </li>
+      <li class="flex items-baseline gap-3">
+        <span class="badge accent font-medium w-20">Sessões</span>
+        <span>{{ sessoes|length }} registrada(s)</span>
+      </li>
+      <li class="flex items-baseline gap-3">
+        <span class="badge accent font-medium w-20">Pesquisas</span>
+        <span>
+          {% if pesquisas_count is defined and pesquisas_count > 0 %}
+          {{ pesquisas_count }} pasta(s) em <code>pesquisas/</code>
+          {% else %}
+          <span class="italic" style="color: var(--ink-soft);">nenhuma rodada</span>
+          {% endif %}
+        </span>
+      </li>
+      <li class="flex items-baseline gap-3">
+        <span class="badge accent font-medium w-20">Auditorias</span>
+        <span>{{ auditorias|length }} de ousadia</span>
+      </li>
+    </ul>
+  </div>
+
+  {% if pgg %}
+  <div class="border-l-4 pl-6 py-2" style="border-color: var(--accent);">
+    <p class="badge accent font-medium mb-1">Meta ousada</p>
+    <p class="serif text-2xl">{{ pgg.meta_ousada.numero }} {{ pgg.meta_ousada.metrica }}</p>
+    <p class="text-sm mt-1" style="color: var(--ink-soft);">até {{ pgg.prazo or 'prazo não definido' }}</p>
+  </div>
+  {% endif %}
+
+</section>
+{% endblock %}

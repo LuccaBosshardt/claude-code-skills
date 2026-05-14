@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}IP OS — {{ meta.nome }}{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --ink-soft: #4a4a4a;
+      --paper: #fafaf7;
+      --rule: #e5e3dc;
+      --accent: #a47148;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--paper); color: var(--ink); }
+    h1, h2, h3 { font-family: 'Crimson Pro', serif; letter-spacing: -0.01em; }
+    .serif { font-family: 'Crimson Pro', serif; }
+    .rule { border-color: var(--rule); }
+    .accent { color: var(--accent); }
+    .badge { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  </style>
+</head>
+<body class="leading-relaxed">
+  <div class="max-w-3xl mx-auto px-6 py-12">
+    {% block header %}
+    <header class="mb-12 pb-6 border-b rule">
+      <p class="badge accent font-medium mb-2">IP OS · {{ meta.status }}</p>
+      <h1 class="text-4xl font-bold mb-2">{{ meta.nome or '(sem nome)' }}</h1>
+      {% if meta.prazo %}
+      <p class="text-sm" style="color: var(--ink-soft);">prazo: {{ meta.prazo }}</p>
+      {% endif %}
+    </header>
+    {% endblock %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="mt-16 pt-6 border-t rule text-xs" style="color: var(--ink-soft);">
+      <p>IP OS v2 · gerado em {{ meta.criado_em or 'data desconhecida' }}</p>
+    </footer>
+  </div>
+</body>
+</html>

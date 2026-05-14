@@ -1,0 +1,46 @@
+{
+  "_schema": "x5-carrossel-auto briefing v1",
+  "_hint": "Claude preenche este schema antes de gerar imagens. Textos em pt-BR, prompts_imagem em inglês.",
+  "tema": "Checklist antes de dar sinal num carro usado",
+  "angulo": "Protocolo de 10 passos que evita prejuízo de R$ 20 mil",
+  "padrao_vencedor": "sem-dor-de-cabeca",
+  "avatar_state": "Problem/Solution Aware",
+  "tom": "conversacional + autoridade técnica",
+  "data_criacao": "2026-04-23",
+  "slug": "checklist-carro-usado",
+  "paleta": {
+    "primary": "#0f172a",
+    "accent": "#f59e0b",
+    "light_bg": "#faf8f4",
+    "success": "#16a34a"
+  },
+  "fonte_heading": "Plus Jakarta Sans",
+  "estilo_visual": "editorial flat illustration",
+  "slides": [
+    {
+      "n": 1,
+      "papel": "capa/hook",
+      "texto": "Checklist: 10 coisas ANTES de dar sinal num usado",
+      "prompt_imagem": "Editorial flat illustration for Instagram carousel cover, 4:5 aspect ratio. A clipboard with a visible checklist where items have amber #f59e0b checkmarks ticked off, held by a person's hands (just hands visible). Off-white #faf8f4 background with slate #0f172a accents, amber for checkmarks. Subtle shadow under clipboard. Top third kept empty for headline. Clean minimal vector style, editorial magazine quality. No text on image."
+    },
+    {
+      "n": 2,
+      "papel": "contexto",
+      "texto": "R$ 20 mil. É quanto um comprador médio perde quando pula um passo desse checklist.",
+      "prompt_imagem": "Same palette (slate #0f172a + amber #f59e0b + off-white #faf8f4), same editorial flat illustration style as slide 1. A stack of Brazilian banknotes (R$100 notes) with a red arrow pointing down beside it, and a sad face icon. Subject off-center right, negative space on left. 4:5. No text on image."
+    }
+  ],
+  "legenda_post": "Compartilha isso com alguém que tá comprando carro essa semana. Pode evitar um prejuízo de R$ 20 mil. SALVA 📌",
+  "hashtags": [
+    "#carrosusados",
+    "#seminovos",
+    "#dicasautomotivas",
+    "#laudocautelar",
+    "#compracarro",
+    "#x5auto",
+    "#x5automoveis",
+    "#dicasdecarros",
+    "#revendadecarros"
+  ],
+  "cta_autorizado": "laudo_cautelar_incluso"
+}

@@ -1,0 +1,48 @@
+{% extends "_base.html.tmpl" %}
+
+{% block title %}Sessão {{ sessao.data }} {{ sessao.hora_inicio }} — {{ meta.nome }}{% endblock %}
+
+{% block content %}
+<section>
+  <h2 class="text-2xl font-bold mb-2">Sessão de Execução · TATT</h2>
+  <p class="text-sm mb-8" style="color: var(--ink-soft);">
+    {{ sessao.data }} · {{ sessao.hora_inicio }} · projeto <strong>{{ meta.nome }}</strong>
+  </p>
+
+  <article class="space-y-8">
+
+    <div>
+      <p class="badge accent font-medium mb-2">T · Tarefa</p>
+      <p class="serif text-xl leading-snug">{{ sessao.tatt.tarefa }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">A · Alvo</p>
+      <p class="serif text-xl leading-snug">{{ sessao.tatt.alvo }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">T · Tangível</p>
+      <p class="serif text-xl leading-snug">{{ sessao.tatt.tangivel }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">T · Tempo</p>
+      <p class="serif text-xl leading-snug">{{ sessao.tatt.tempo }}</p>
+    </div>
+
+    <div class="border-l-4 pl-6 py-2" style="border-color: var(--accent);">
+      <p class="badge accent font-medium mb-1">Recompensa pós-sessão</p>
+      <p class="serif text-lg">{{ sessao.recompensa }}</p>
+    </div>
+
+    {% if sessao.reflexao_pos %}
+    <div class="mt-8 pt-6 border-t rule">
+      <p class="badge accent font-medium mb-2">Reflexão pós</p>
+      <p class="serif text-lg leading-relaxed">{{ sessao.reflexao_pos }}</p>
+    </div>
+    {% endif %}
+
+  </article>
+</section>
+{% endblock %}

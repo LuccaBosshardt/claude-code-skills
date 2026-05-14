@@ -1,0 +1,110 @@
+{% extends "_base.html.tmpl" %}
+
+{% block title %}PMV — {{ meta.nome }}{% endblock %}
+
+{% block content %}
+<section>
+  <h2 class="text-2xl font-bold mb-2">PMV · Plano Mínimo Viável</h2>
+  <p class="text-sm mb-8" style="color: var(--ink-soft);">
+    Os 8Rs adaptados pelo Lucca: Rumo, Realização, Recursos, Riscos, Recompensas, Reciclagem, Retenção, Reforço.
+  </p>
+
+  {% if not pmv %}
+  <p class="text-sm italic" style="color: var(--ink-soft);">
+    PMV ainda não aberto. Precisa de PGG fechado primeiro. Traga rascunho cobrindo os 8Rs e invoque <code>/ip</code>.
+  </p>
+  {% else %}
+
+  <article class="space-y-10">
+
+    <div>
+      <p class="badge accent font-medium mb-2">R1 · Rumo</p>
+      <h3 class="serif text-xl mb-3">Etapas, ideias e questões</h3>
+      {% if pmv.rumo and pmv.rumo.etapas %}
+      <p class="text-sm font-semibold mb-1" style="color: var(--ink-soft);">Etapas</p>
+      <ol class="list-decimal pl-6 mb-4 space-y-1">
+        {% for etapa in pmv.rumo.etapas %}
+        <li>{{ etapa }}</li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+      {% if pmv.rumo and pmv.rumo.ideias %}
+      <p class="text-sm font-semibold mb-1" style="color: var(--ink-soft);">Ideias</p>
+      <ul class="list-disc pl-6 mb-4 space-y-1">
+        {% for ideia in pmv.rumo.ideias %}
+        <li>{{ ideia }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if pmv.rumo and pmv.rumo.questoes %}
+      <p class="text-sm font-semibold mb-1" style="color: var(--ink-soft);">Questões em aberto</p>
+      <ul class="list-disc pl-6 space-y-1">
+        {% for q in pmv.rumo.questoes %}
+        <li>{{ q }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">R2 · Realização</p>
+      <h3 class="serif text-xl mb-2">Primeira ação amanhã</h3>
+      <p class="serif text-lg leading-snug">{{ pmv.realizacao }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">R3 · Recursos</p>
+      <h3 class="serif text-xl mb-3">Pessoas, dinheiro, tempo, conhecimento</h3>
+      {% if pmv.recursos %}
+      <dl class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+        <div><dt class="font-semibold">Pessoas</dt><dd>{{ pmv.recursos.pessoas or '—' }}</dd></div>
+        <div><dt class="font-semibold">Dinheiro</dt><dd>{{ pmv.recursos.dinheiro or '—' }}</dd></div>
+        <div><dt class="font-semibold">Tempo</dt><dd>{{ pmv.recursos.tempo or '—' }}</dd></div>
+        <div><dt class="font-semibold">Conhecimento</dt><dd>{{ pmv.recursos.conhecimento or '—' }}</dd></div>
+      </dl>
+      {% endif %}
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">R4 · Riscos</p>
+      <h3 class="serif text-xl mb-3">O que pode dar errado</h3>
+      {% if pmv.riscos %}
+      <ul class="list-disc pl-6 space-y-1">
+        {% for risco in pmv.riscos %}
+        <li>{{ risco }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-sm italic" style="color: var(--ink-soft);">(rodar pré-mortem para alimentar)</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">R5 · Recompensas</p>
+      <h3 class="serif text-xl mb-2">O que celebro ao bater</h3>
+      <p class="serif text-lg leading-snug">{{ pmv.recompensas }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">R6 · Reciclagem</p>
+      <h3 class="serif text-xl mb-2">Como pivoto se não funcionar</h3>
+      <p class="serif text-lg leading-snug">{{ pmv.reciclagem }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">R7 · Retenção</p>
+      <h3 class="serif text-xl mb-2">Como mantenho o ganho</h3>
+      <p class="serif text-lg leading-snug">{{ pmv.retencao }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-2">R8 · Reforço</p>
+      <h3 class="serif text-xl mb-2">Quem me cobra</h3>
+      <p class="serif text-lg leading-snug">{{ pmv.reforco }}</p>
+    </div>
+
+  </article>
+
+  {% endif %}
+</section>
+{% endblock %}

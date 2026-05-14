@@ -1,0 +1,95 @@
+{% extends "_base.html.tmpl" %}
+
+{% block title %}Pré-mortem — {{ meta.nome }}{% endblock %}
+
+{% block content %}
+<section class="prose">
+  <h2 class="text-2xl font-bold mb-2 mt-2">Pré-mortem</h2>
+  {% if pre_mortem %}
+  <p class="badge accent font-medium mb-6">
+    modo: {{ pre_mortem.modo }} · rodado em {{ pre_mortem.rodado_em }}
+  </p>
+  {% endif %}
+
+  {% if not pre_mortem %}
+  <p class="text-sm italic" style="color: var(--ink-soft);">
+    Pré-mortem ainda não rodado. Invoque <code>/ip pré-mortem leve em {{ meta.slug }}</code>
+    ou <code>/ip pré-mortem profundo em {{ meta.slug }}</code>.
+  </p>
+  {% else %}
+
+  <article class="space-y-10">
+
+    {# CENÁRIO DE FRACASSO #}
+    <div>
+      <p class="badge accent font-medium mb-2">1 · Cenário de fracasso imaginado</p>
+      <p class="serif text-xl leading-snug border-l-4 pl-4 py-1"
+         style="border-color: var(--accent);">
+        {{ pre_mortem.cenario_fracasso }}
+      </p>
+    </div>
+
+    {# 3+ MOTIVOS #}
+    <div>
+      <p class="badge accent font-medium mb-3">2 · Motivos do fracasso (probabilidade + mitigação)</p>
+      <ul class="space-y-4">
+        {% for m in pre_mortem.motivos %}
+        <li class="border rule rounded-md p-4">
+          <p class="serif text-lg font-semibold mb-1">{{ m.motivo }}</p>
+          <p class="text-sm" style="color: var(--ink-soft);">
+            <span class="badge accent">probabilidade</span> {{ m.probabilidade }}
+          </p>
+          <p class="mt-2 text-base">
+            <span class="badge accent">mitigação</span> {{ m.mitigacao }}
+          </p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {# PROFUNDO: PESQUISA APIFY #}
+    {% if pre_mortem.modo == "profundo" and pre_mortem.pesquisa_fracassos_similares %}
+    <div>
+      <p class="badge accent font-medium mb-2">3 · Pesquisa de fracassos similares (Apify)</p>
+      <p class="text-sm">
+        Dados crus em
+        <code class="text-xs">{{ pre_mortem.pesquisa_fracassos_similares }}</code>
+      </p>
+    </div>
+    {% endif %}
+
+    {# PROFUNDO: SWEEP AFIADO #}
+    {% if pre_mortem.modo == "profundo" and pre_mortem.sweep_afiado %}
+    <div>
+      <p class="badge accent font-medium mb-3">4 · Sweep com perguntas afiadas</p>
+      <ul class="space-y-3">
+        {% for s in pre_mortem.sweep_afiado %}
+        <li>
+          <p class="serif text-lg leading-snug">{{ s.pergunta }}</p>
+          <p class="text-base" style="color: var(--ink-soft);">— {{ s.resposta }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {# RISCOS PROPOSTOS PRO PMV #}
+    {% if pre_mortem.riscos %}
+    <div class="mt-12 pt-6 border-t rule">
+      <p class="badge accent font-medium mb-3">Riscos propostos pro PMV (R4)</p>
+      <p class="text-sm mb-4" style="color: var(--ink-soft);">
+        Estes riscos viram entrada em <code>pmv.riscos[]</code> quando você confirmar
+        em <code>/ip pmv {{ meta.slug }}</code>.
+      </p>
+      <ul class="space-y-2">
+        {% for r in pre_mortem.riscos %}
+        <li class="serif text-lg">→ {{ r.descricao }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+  </article>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "_base.html.tmpl" %}
+
+{% block title %}Auditoria de ousadia — {{ meta.nome }}{% endblock %}
+
+{% block content %}
+<section class="prose">
+  <h2 class="text-2xl font-bold mb-2 mt-2">Auditoria de ousadia</h2>
+  {% if auditoria_atual %}
+  <p class="badge accent font-medium mb-6">
+    rodado em {{ auditoria_atual.rodado_em }} · meta proposta:
+    <strong>{{ auditoria_atual.meta_proposta }}</strong>
+  </p>
+  {% endif %}
+
+  {% if not auditoria_atual %}
+  <p class="text-sm italic" style="color: var(--ink-soft);">
+    Auditoria ainda não rodada. Invoque <code>/ip auditar {{ meta.slug }}</code>.
+  </p>
+  {% else %}
+
+  <article class="space-y-12">
+
+    {# DIMENSÃO 1: HISTÓRICO INTERNO #}
+    <div>
+      <p class="badge accent font-medium mb-2">1 · Histórico interno (X5 / suas metas batidas)</p>
+      {% if auditoria_atual.historico_interno.historico_vazio %}
+      <p class="text-sm italic" style="color: var(--ink-soft);">
+        Sem projetos concluídos pra comparar. Indício inconclusivo nesta dimensão.
+      </p>
+      {% else %}
+      <p class="serif text-lg mb-3">
+        Maior meta batida historicamente:
+        <strong>{{ auditoria_atual.historico_interno.maior_meta_batida }}</strong>
+        · múltiplo da proposta:
+        <strong>{{ auditoria_atual.historico_interno.multiplo }}×</strong>
+      </p>
+      <ul class="text-base space-y-1">
+        {% for h in auditoria_atual.historico_interno.historico %}
+        <li>
+          <span class="badge accent">{{ h.slug }}</span>
+          {{ h.nome }} · bateu {{ h.meta_batida }} {{ h.metrica or '' }}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="mt-4 text-sm border-l-4 pl-4 py-1"
+         style="border-color: var(--accent); color: var(--ink-soft);">
+        {{ auditoria_atual.historico_interno.indicio }}
+      </p>
+      {% endif %}
+    </div>
+
+    {# DIMENSÃO 2: EXTERNO #}
+    <div>
+      <p class="badge accent font-medium mb-2">2 · Externo (Apify benchmark)</p>
+      {% if auditoria_atual.pesquisa_externa %}
+      <p class="text-sm">
+        Dados crus em
+        <code class="text-xs">{{ auditoria_atual.pesquisa_externa }}</code>
+      </p>
+      {% else %}
+      <p class="text-sm italic" style="color: var(--ink-soft);">
+        Pesquisa externa não rodada. Invoque <code>/ip pesquisar</code> com tema "benchmark de [métrica]".
+      </p>
+      {% endif %}
+    </div>
+
+    {# DIMENSÃO 3: PERGUNTAS AFIADAS #}
+    {% if auditoria_atual.perguntas_afiadas %}
+    <div>
+      <p class="badge accent font-medium mb-3">3 · Perguntas afiadas (sweep do livro)</p>
+      <ul class="space-y-3">
+        {% for p in auditoria_atual.perguntas_afiadas %}
+        <li>
+          <p class="serif text-lg leading-snug">{{ p.pergunta }}</p>
+          {% if p.resposta %}
+          <p class="text-base" style="color: var(--ink-soft);">— {{ p.resposta }}</p>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {# VEREDITO-INDÍCIO #}
+    <div class="mt-12 pt-6 border-t rule">
+      <p class="badge accent font-medium mb-2">Veredito (indício, não afirmação)</p>
+      <p class="serif text-2xl leading-snug border-l-4 pl-4 py-2"
+         style="border-color: var(--accent);">
+        {{ auditoria_atual.veredito_indicio }}
+      </p>
+      <p class="mt-3 text-sm" style="color: var(--ink-soft);">
+        IP OS NUNCA afirma. Quem decide ajustar a meta é você.
+      </p>
+    </div>
+
+  </article>
+  {% endif %}
+</section>
+{% endblock %}

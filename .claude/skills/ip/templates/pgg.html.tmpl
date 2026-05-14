@@ -1,0 +1,51 @@
+{% extends "_base.html.tmpl" %}
+
+{% block title %}PGG — {{ meta.nome }}{% endblock %}
+
+{% block content %}
+<section class="prose">
+  <h2 class="text-2xl font-bold mb-6 mt-2">PGG · Pequeno Grande Gigantesco</h2>
+
+  {% if not pgg %}
+  <p class="text-sm italic" style="color: var(--ink-soft);">
+    PGG ainda não fechado. Traga rascunho cobrindo os 6 itens (4Cs + 5 perguntas-zero) e invoque <code>/ip</code>.
+  </p>
+  {% else %}
+
+  <article class="space-y-8">
+    <div>
+      <p class="badge accent font-medium mb-1">1 · O que quero alcançar</p>
+      <p class="serif text-xl leading-snug">{{ pgg.alcancar }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-1">2 · Por quê isso, e não outra coisa</p>
+      <p class="serif text-xl leading-snug">{{ pgg.porque }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-1">3 · Meta ousada (Corajoso)</p>
+      <p class="serif text-2xl leading-snug">
+        <strong>{{ pgg.meta_ousada.numero }}</strong> {{ pgg.meta_ousada.metrica }}
+      </p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-1">4 · Ação dependente só de mim (Controlável)</p>
+      <p class="serif text-xl leading-snug">{{ pgg.acao_so_minha }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-1">5 · Prazo (Conciso)</p>
+      <p class="serif text-xl leading-snug">{{ pgg.prazo or '(sem prazo definido)' }}</p>
+    </div>
+
+    <div>
+      <p class="badge accent font-medium mb-1">6 · O que me impede de desistir (Comprometido)</p>
+      <p class="serif text-xl leading-snug">{{ pgg.compromisso }}</p>
+    </div>
+  </article>
+
+  {% endif %}
+</section>
+{% endblock %}
